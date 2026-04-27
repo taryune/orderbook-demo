@@ -1,35 +1,44 @@
 import cvxpy as cp
+from itertools import permutations
 
 
 def main():
-    price_usd = 1.0
-    price_eth = 3001
-    supply_usd = 10000
-    supply_eth = 10
-
-    rate_usd_to_eth = price_usd / price_eth
-    rate_eth_to_usd = price_eth / price_usd
-
-    x1 = cp.Variable(nonneg=True)
-    x2 = cp.Variable(nonneg=True)
-
-    # max(x1*price_usd+x2*price_eth)
-    constraints = [
-        x1 <= supply_usd,  # supply limit on USD→ETH
-        x2 <= supply_eth,  # supply limit on ETH→USD
-        x2 * rate_eth_to_usd >= x1,  # USD balance: incoming ≥ outgoing
-        x1 * rate_usd_to_eth >= x2,  # ETH balance: incoming ≥ outgoing
+    assets = [
+        ("USD", 1.0),
+        ("ETH", 3001.0),
+        ("BTC", 94000.0),
     ]
-    objective = cp.Maximize(x1 * price_usd + x2 * price_eth)
+    supplies = [10000, 10, 0.5]
+
+    n = len(assets)
+    # (A,B):A-B trade volume
+    x = {(i, j): cp.Variable(nonneg=True) for i, j in permutations(range(n), 2)}
+
+    constraints = []
+    for i in range(n):
+        # how much of assset_i is being sold
+        outflow = sum(x[(i, j)] for j in range(n) if j != i)
+        # how much of assset_i is being bought
+        inflow = sum(
+            x[(j, i)] * (assets[j][1] / assets[i][1]) for j in range(n) if j != i
+        )
+        # for each asset i, total outflow ≤ supply[i]
+        constraints.append(outflow <= supplies[i])
+        # for each asset i, inflow >= outflow
+        constraints.append(inflow >= outflow)
+
+    objective = cp.Maximize(sum(x[(i, j)] * assets[i][1] for i, j in x))
 
     # solve
     prob = cp.Problem(objective, constraints)
     prob.solve()
 
     print(f"status: {prob.status}")
-    print(f"x1 = {x1.value:.4f} USD")
-    print(f"x2 = {x2.value:.4f} ETH")
     print(f"total trade value: {prob.value:.2f}")
+
+    for (i, j), var in x.items():
+        if var.value > 1e-6:
+            print(f"  {assets[i][0]} -> {assets[j][0]}: {var.value:.6f}")
 
 
 if __name__ == "__main__":
