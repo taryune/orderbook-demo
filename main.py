@@ -1,44 +1,68 @@
 import cvxpy as cp
 from itertools import permutations
+from dataclasses import dataclass
 
 
-def main():
-    assets = [
-        ("USD", 1.0),
-        ("ETH", 3001.0),
-        ("BTC", 94000.0),
-    ]
-    supplies = [10000, 10, 0.5]
+@dataclass(frozen=True)
+class Asset:
+    name: str
+    price: float
+    supply: float
 
+
+def rate(sell: Asset, buy: Asset) -> float:
+    """Units of buy-asset received per unit of sell-asset."""
+    return sell.price / buy.price
+
+
+def outflow_of(i: int, x, n: int):
+    """Total amount of asset i being sold across all books."""
+    return sum(x[(i, other)] for other in range(n) if other != i)
+
+
+def inflow_of(i: int, x, assets):
+    """Total amount of asset i being bought, in units of asset i."""
+    return sum(
+        x[(other, i)] * rate(assets[other], assets[i])
+        for other in range(len(assets))
+        if other != i
+    )
+
+
+def solve(assets: list[Asset]):
     n = len(assets)
     # (A,B):A-B trade volume
     x = {(i, j): cp.Variable(nonneg=True) for i, j in permutations(range(n), 2)}
 
     constraints = []
-    for i in range(n):
-        # how much of assset_i is being sold
-        outflow = sum(x[(i, j)] for j in range(n) if j != i)
-        # how much of assset_i is being bought
-        inflow = sum(
-            x[(j, i)] * (assets[j][1] / assets[i][1]) for j in range(n) if j != i
-        )
-        # for each asset i, total outflow ≤ supply[i]
-        constraints.append(outflow <= supplies[i])
-        # for each asset i, inflow >= outflow
+    for i, asset in enumerate(assets):
+        outflow = outflow_of(i, x, n)
+        inflow = inflow_of(i, x, assets)
+        constraints.append(outflow <= asset.supply)
         constraints.append(inflow >= outflow)
 
-    objective = cp.Maximize(sum(x[(i, j)] * assets[i][1] for i, j in x))
+    objective = cp.Maximize(sum(var * assets[i].price for (i, _), var in x.items()))
 
     # solve
     prob = cp.Problem(objective, constraints)
     prob.solve()
 
+    return prob, x
+
+
+def main():
+    assets = [
+        Asset("USD", price=1.0, supply=10000),
+        Asset("ETH", price=3001.0, supply=10),
+        Asset("BTC", price=94000.0, supply=1.0),
+    ]
+
+    prob, x = solve(assets)
     print(f"status: {prob.status}")
     print(f"total trade value: {prob.value:.2f}")
 
     for (i, j), var in x.items():
-        if var.value > 1e-6:
-            print(f"  {assets[i][0]} -> {assets[j][0]}: {var.value:.6f}")
+        print(f"  {assets[i].name} -> {assets[j].name}: {var.value:.6f}")
 
 
 if __name__ == "__main__":
