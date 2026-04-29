@@ -28,3 +28,18 @@ def solve_lp_naive(
         vol = supply_at_rate(book, rate)
         volumes[(book.sell, book.buy)] = vol
     return volumes
+
+
+def solve_lp_cvxpy(
+    orderbooks: tuple[Orderbook, ...],
+    prices: tuple[Price, ...],
+) -> Volumes:
+    """TODO: Implement cvxpy solver
+    Constraints:
+    - x[(s,b)] <= supply_at_rate(book, exchange_rate(prices, s, b))
+    - i: inflow(i) >= outflow(i)
+
+    Objective:
+    Max(sum(x[(s,b)] * prices[s] for all (s,b)))
+    """
+    raise NotImplementedError
