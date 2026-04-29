@@ -17,7 +17,8 @@ class TestFindPricesHardcoded:
     def test_ignores_orderbooks(self):
         """Result is independent of orderbook contents."""
         book = build_orderbook(
-            0, 1,
+            0,
+            1,
             [Offer(sell=0, buy=1, amount=100.0, min_rate=0.5, owner_id=1)],
         )
         prices = (1.0, 2.0)

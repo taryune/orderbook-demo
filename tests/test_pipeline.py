@@ -37,12 +37,20 @@ def _balanced_two_asset_scenario():
     Outflow USD = 100, Inflow USD = 50 * 2.0 = 100.  Balanced.
     Outflow ETH = 50,  Inflow ETH = 100 * 0.5 = 50.  Balanced.
     """
-    book_01 = build_orderbook(0, 1, [
-        Offer(sell=0, buy=1, amount=100.0, min_rate=0.5, owner_id=1),
-    ])
-    book_10 = build_orderbook(1, 0, [
-        Offer(sell=1, buy=0, amount=50.0, min_rate=2.0, owner_id=2),
-    ])
+    book_01 = build_orderbook(
+        0,
+        1,
+        [
+            Offer(sell=0, buy=1, amount=100.0, min_rate=0.5, owner_id=1),
+        ],
+    )
+    book_10 = build_orderbook(
+        1,
+        0,
+        [
+            Offer(sell=1, buy=0, amount=50.0, min_rate=2.0, owner_id=2),
+        ],
+    )
     return (book_01, book_10), (1.0, 2.0)
 
 
@@ -53,7 +61,8 @@ class TestRunBlock:
     def test_returns_block_result(self):
         books, prices = _balanced_two_asset_scenario()
         result = run_block(
-            books, prices,
+            books,
+            prices,
             find_prices=find_prices_hardcoded,
             solve_lp=solve_lp_naive,
             clear=clear_simple,
@@ -63,7 +72,8 @@ class TestRunBlock:
     def test_prices_passed_through(self):
         books, prices = _balanced_two_asset_scenario()
         result = run_block(
-            books, prices,
+            books,
+            prices,
             find_prices=find_prices_hardcoded,
             solve_lp=solve_lp_naive,
             clear=clear_simple,
@@ -73,7 +83,8 @@ class TestRunBlock:
     def test_volumes_populated(self):
         books, prices = _balanced_two_asset_scenario()
         result = run_block(
-            books, prices,
+            books,
+            prices,
             find_prices=find_prices_hardcoded,
             solve_lp=solve_lp_naive,
             clear=clear_simple,
@@ -86,7 +97,8 @@ class TestRunBlock:
     def test_trades_populated(self):
         books, prices = _balanced_two_asset_scenario()
         result = run_block(
-            books, prices,
+            books,
+            prices,
             find_prices=find_prices_hardcoded,
             solve_lp=solve_lp_naive,
             clear=clear_simple,
@@ -98,7 +110,8 @@ class TestRunBlock:
         """A balanced scenario should pass all post-condition checks."""
         books, prices = _balanced_two_asset_scenario()
         result = run_block(
-            books, prices,
+            books,
+            prices,
             find_prices=find_prices_hardcoded,
             solve_lp=solve_lp_naive,
             clear=clear_simple,
@@ -115,7 +128,8 @@ class TestComposability:
         """Inject a no-op clearer that returns empty trades."""
         books, prices = _balanced_two_asset_scenario()
         result = run_block(
-            books, prices,
+            books,
+            prices,
             find_prices=find_prices_hardcoded,
             solve_lp=solve_lp_naive,
             clear=lambda orderbooks, volumes, prices: (),
@@ -132,7 +146,8 @@ class TestComposability:
             return {(b.sell, b.buy): 0.0 for b in orderbooks}
 
         result = run_block(
-            books, prices,
+            books,
+            prices,
             find_prices=find_prices_hardcoded,
             solve_lp=zero_lp,
             clear=clear_simple,
@@ -148,7 +163,8 @@ class TestComposability:
             return tuple(p * 2 for p in initial_prices)
 
         result = run_block(
-            books, prices,
+            books,
+            prices,
             find_prices=double_prices,
             solve_lp=solve_lp_naive,
             clear=clear_simple,
@@ -169,7 +185,8 @@ class TestComposability:
             return {(b.sell, b.buy): 0.0 for b in orderbooks}
 
         run_block(
-            books, prices,
+            books,
+            prices,
             find_prices=find_prices_hardcoded,
             solve_lp=recording_lp,
             clear=clear_simple,
@@ -184,11 +201,16 @@ class TestComposability:
 class TestValidation:
     def test_unbalanced_scenario_fails_validation(self):
         """A one-sided book should fail the balance check."""
-        book = build_orderbook(0, 1, [
-            Offer(sell=0, buy=1, amount=100.0, min_rate=0.5, owner_id=1),
-        ])
+        book = build_orderbook(
+            0,
+            1,
+            [
+                Offer(sell=0, buy=1, amount=100.0, min_rate=0.5, owner_id=1),
+            ],
+        )
         result = run_block(
-            (book,), (1.0, 2.0),
+            (book,),
+            (1.0, 2.0),
             find_prices=find_prices_hardcoded,
             solve_lp=solve_lp_naive,
             clear=clear_simple,
@@ -199,7 +221,8 @@ class TestValidation:
     def test_empty_pipeline(self):
         """Empty orderbooks and empty prices should validate fine."""
         result = run_block(
-            (), (),
+            (),
+            (),
             find_prices=find_prices_hardcoded,
             solve_lp=solve_lp_naive,
             clear=clear_simple,
